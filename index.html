@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comfy School Gaming Portal</title>
+    <!-- Default Favicon Placeholder -->
+    <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap');
+        
+        /* Define a custom, calming color palette */
+        :root {
+            --color-primary: #1e293b; /* slate-900: Main Background */
+            --color-secondary: #374151; /* gray-700: Card/Container Background */
+            --color-accent: #6366f1; /* indigo-500: Primary Action/Highlight */
+            --color-text: #e2e8f0; /* slate-200: Light Text */
+            --color-calm: #9ca3af; /* gray-400: Subdued text/outline */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-primary);
+            color: var(--color-text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+        }
+
+        /* Fixed navigation bar at the top */
+        #nav-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            background-color: rgba(30, 41, 59, 0.95); /* Semi-transparent background */
+            backdrop-filter: blur(5px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Main content area, pushed down by the fixed header */
+        #app-content {
+            flex-grow: 1;
+            padding-top: 64px; /* Space for the 16-unit high header */
+            padding-bottom: 20px;
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .nav-item {
+            flex-grow: 1;
+            padding: 1rem 0;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 3px solid transparent;
+            color: var(--color-calm);
+            font-weight: 500;
+        }
+
+        .nav-item.active {
+            color: var(--color-text);
+            border-bottom-color: var(--color-accent);
+        }
+
+        /* Home View Styles for Coziness */
+        #home-view {
+            padding: 2rem 1rem;
+            text-align: center;
+        }
+
+        .card {
+             background-color: var(--color-secondary);
+             padding: 1rem;
+             border-radius: 8px;
+             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+             margin-bottom: 1rem;
+        }
+        
+        .cloak-button {
+            padding: 0.5rem 1rem;
+            background-color: var(--color-accent);
+            color: var(--color-text);
+            border-radius: 6px;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .cloak-button:hover {
+            background-color: #4f46e5; /* indigo-600 */
+        }
+        .cloak-button img {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+        }
+
+        /* Game Tile Styling */
+        .game-tile {
+            cursor: pointer;
+            background-color: var(--color-secondary);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: center;
+        }
+        .game-tile:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(99, 102, 241, 0.2);
+        }
+        .game-tile img {
+            width: 100%;
+            height: 120px; /* Fixed height for consistent grid look */
+            object-fit: cover;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .game-tile p {
+            padding: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* Fullscreen Game Iframe View */
+        #game-iframe-view {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 100; /* Above everything */
+            display: none;
+            background-color: var(--color-primary); 
+        }
+
+        #game-iframe-view iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        #exit-game-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 101; /* Above iframe */
+            background-color: #ef4444; /* red-500 */
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        #exit-game-btn:hover {
+            background-color: #dc2626; /* red-700 */
+        }
+        
+        /* Custom Modal Styling - Reused for Firestore Messages */
+        #messageBox {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--color-secondary);
+            border: 2px solid var(--color-accent);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+            z-index: 1000; /* Ensure it's above the game view */
+            display: none;
+            max-width: 90%;
+        }
+
+    </style>
+</head>
+<body class="flex flex-col items-center">
+
+    <!-- Top Navigation Bar -->
+    <nav id="nav-bar" class="w-full">
+        <div class="flex justify-around text-center max-w-sm mx-auto">
+             <div id="nav-home" class="nav-item active" onclick="showView('home')">
+                🏠 Home
+            </div>
+            <div id="nav-popular" class="nav-item" onclick="showView('popular')">
+                <span class="mr-1">♡</span> Popular
+            </div>
+            <div id="nav-games" class="nav-item" onclick="showView('games')">
+                🎮 Games
+            </div>
+            <div id="nav-settings" class="nav-item" onclick="showView('settings')">
+                ⚙️ Settings
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area (For Portal Views) -->
+    <main id="app-content" class="w-full px-4">
+        
+        <!-- HOME VIEW (Default, Comfy & Cozy) -->
+        <section id="home-view" class="view">
+            <h2 class="text-3xl font-bold mb-4 text-indigo-300">Welcome Back!</h2>
+            <div class="p-6 bg-indigo-800/20 rounded-xl shadow-lg border border-indigo-700/50">
+                <p class="text-xl mb-4 text-indigo-300">
+                    This spot is your peaceful break zone.
+                </p>
+                <p class="text-sm text-gray-400">
+                    The UI is designed to be settling and calm, perfect for easing your mind before getting back to work.
+                </p>
+                <p id="firestore-status" class="text-sm mt-3 font-semibold text-gray-400 italic">
+                    Connecting to secure data storage...
+                </p>
+            </div>
+            
+            <div class="mt-8">
+                <h3 class="text-xl font-semibold mb-3 text-slate-200">Featured Game</h3>
+                <!-- Placeholder for a single featured game from the list -->
+                <div id="featured-game-placeholder" class="card flex items-center opacity-50 cursor-default">
+                    <span class="text-3xl mr-4">🕹️</span>
+                    <div>
+                        <p class="font-bold text-lg">Game List Ready</p>
+                        <p class="text-sm text-gray-400">Head to the Games tab to launch them!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- POPULAR VIEW (Placeholder) -->
+        <section id="popular-view" class="view hidden p-4">
+             <h2 class="text-3xl font-bold mb-6 text-indigo-300">Favorites (Popular)</h2>
+             <div class="card text-center">
+                <p class="text-lg text-gray-300">
+                    This is where the most-played games will be!
+                </p>
+                <button class="mt-4 px-4 py-2 bg-indigo-600 rounded-lg hover:bg-indigo-700 transition" onclick="showView('games')">
+                    Go to Games
+                </button>
+             </div>
+        </section>
+
+        <!-- GAMES VIEW (List) -->
+        <section id="games-view" class="view hidden p-4">
+            <h2 class="text-3xl font-bold mb-6 text-indigo-300">All Games</h2>
+            
+            <!-- Game Tiles Grid Container -->
+            <div id="game-list" class="grid grid-cols-2 gap-4">
+                <!-- Tiles will be inserted here by JavaScript -->
+            </div>
+        </section>
+
+        <!-- SETTINGS VIEW (Tab Cloaker) -->
+        <section id="settings-view" class="view hidden p-4">
+            <h2 class="text-3xl font-bold mb-6 text-indigo-300">Settings</h2>
+            
+            <div class="card space-y-4">
+                <p class="text-lg font-semibold text-slate-200">Tab Cloaker (Make it look official!)</p>
+                <p class="text-sm text-gray-400">Change your tab title and icon to one of these common school platforms.</p>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <button class="cloak-button" onclick="applyCloak('default')">
+                         <span class="text-xl mr-2">🎮</span> Default Portal
+                    </button>
+                    <button class="cloak-button" onclick="applyCloak('classroom')">
+                        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+CiAgPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiBmaWxsPSIjNDJjYWMwIi8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTE4IDkuNUgxNXYtMkg2djJoLTNWNi41YTAgMCAwIDEgLjUtLjVoMjBhMiAyIDAgMCAxIDIgMnYxMGEyIDIgMCAwIDEtMiAydi0xLjVoLTJWMTRoMVY4LjVoLTF6TTkgNlYzYTIgMiAwIDAgMSAyIDJoMnYxSDl6Ii8+Cjwvc3ZnPg==" onerror="this.src='https://placehold.co/20x20/42cac0/fff?text=C'" alt="Classroom icon">
+                        Google Classroom
+                    </button>
+                    <button class="cloak-button" onclick="applyCloak('canva')">
+                        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDEwMDAiPgogIDxwYXRoIGZpbGw9IiM2Mjc3ZmYiIGQ9Ik00OTggMGMwLTI3NiA0NDgtNTAwIDUwMC01MDBWLTUwMGExMDAgMTAwIDAgMCAxLTIwMCAxMDBaIi8+CiAgPHBhdGggZmlsbD0iIzQwZGVlOCIgZD0iTTUwMCA1MDAgNjAwIDYwMCA1MDAgNzAwIDQwMCA2MDAgNTAwIDUwMFoiLz4KPC9zdmc+" onerror="this.src='https://placehold.co/20x20/6277ff/fff?text=Ca'" alt="Canva icon">
+                        Canva
+                    </button>
+                    <button class="cloak-button" onclick="applyCloak('khan')">
+                        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzFhMjY0YiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik01MCAxNWEzNSAzNSAwIDEgMCAwIDcwIDM1IDM1IDAgMCAwIDAtNzB6bTAgNjVjLTE5LjMgMC0zNS0xNS43LTM1LTM1czE1LjctMzUgMzUtMzUgMzUgMTUuNyAzNSAzNS0xNS43IDM1LTM1IDM1eiIvPgogIDxwYXRoIGZpbGw9IiMyYjdlYjkiIGQ9Ik01MCA1MG0tMTUgMGE4IDggMCAxIDAtMTYgMCA4IDgMCAwIDAgMTYgMFoiLz4KPC9zdmc+" onerror="this.src='https://placehold.co/20x20/2b7eb9/fff?text=K'" alt="Khan Academy icon">
+                        Khan Academy
+                    </button>
+                    <button class="cloak-button" onclick="applyCloak('iready')">
+                        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iI2Y2NzA1MSIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik02MCA1MGExMCAxMCAwIDEgMCAwLTIwIDExLjUgMTEuNSAwIDAgMCA3LjU0IDRhMTAgMTAgMCAwIDEtMTcgMTMgMTQgMTQgMCAwIDAgLTYuNTQtMS41QzQ5IDQwIDQ1IDI1IDY1IDI1IDc1IDI1IDc1IDQ1IDY1IDQ1YTE1IDE1IDAgMCAxLTE1IDE1eiIvPjwvc3ZnPg==" onerror="this.src='https://placehold.co/20x20/f67051/fff?text=iR'" alt="i-Ready icon">
+                        i-Ready
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card mt-6">
+                <p class="font-semibold">Data Storage</p>
+                <p class="text-sm text-gray-400 mb-2">
+                    All game data is securely and automatically saved to your private profile using **Firestore**.
+                </p>
+                <p class="text-sm text-indigo-400">
+                    <span id="data-status-label"></span>
+                </p>
+                <code class="text-xs text-gray-500 block mt-2 break-all">User ID: <span id="user-id-display">N/A</span></code>
+            </div>
+
+        </section>
+
+    </main>
+    
+    <!-- FULLSCREEN GAME EMBED VIEW -->
+    <div id="game-iframe-view">
+        <!-- Exit button is placed on top of the iframe -->
+        <button id="exit-game-btn" onclick="exitGame()">EXIT GAME</button>
+        <iframe id="game-iframe" allow="fullscreen" allowfullscreen></iframe>
+    </div>
+
+    <!-- Custom Modal/Message Box -->
+    <div id="messageBox">
+        <h2 id="messageTitle" class="text-2xl font-bold mb-3 text-indigo-300"></h2>
+        <p id="messageText" class="mb-4 text-xl"></p>
+        <button id="closeMessage" class="px-6 py-2 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition">
+            Got It!
+        </button>
+    </div>
+
+    <script type="module">
+        // --- FIREBASE SDK IMPORTS ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- GLOBAL ENVIRONMENT VARIABLES (MANDATORY) ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // --- FIREBASE INSTANCES ---
+        let db;
+        let auth;
+        let userId = null;
+        let isAuthReady = false;
+
+        // --- GAME DATA (UPDATED WITH NEW NAMES AND IMAGES) ---
+        const GAMES = [
+            {
+                id: 'basketball',
+                name: 'Basketball Random', // Updated Name
+                img: 'https://imgs.crazygames.com/basket-random_1x1/20240617090207/basket-random_1x1-cover?format=auto&quality=100&metadata=none&width=1200', // Updated Image
+                url: 'https://script.google.com/macros/s/AKfycbwiQgeRHVDP8wzJ_CeSE1LyaKCMu1qdlopwylhD4LdBvBVd2y36VjlWY0iyk38WH0JiJA/exec'
+            },
+            {
+                id: 'temple_run',
+                name: 'Steal a brainrot', // Updated Name
+                img: 'https://m.media-amazon.com/images/I/816-hYE6KfL._USNaN_BL10_BG34,34,34_CLa%7CNaN,NaN%7C816-hYE6KfL.jpg,616-JSf3f6L.jpg,81CY8LJNtBL.jpg,813PJVtwsXL.jpg%7C0,0,NaN,NaN+0,0,NaN,NaN+NaN,0,NaN,NaN+0,NaN,NaN,NaN+NaN,NaN,NaN,NaN.jpg', // Updated Image
+                url: 'https://script.google.com/macros/s/AKfycbytsGAlf3lPg4Po7HvAheHvyJKxYRA4ZYPUGjjjMpZafajZs3F5pu7E5BekDXlNhRHUFw/exec'
+            }
+        ];
+
+
+        // --- CORE UI STATE AND NAVIGATION ---
+        const views = {
+            'home': document.getElementById('home-view'),
+            'popular': document.getElementById('popular-view'),
+            'games': document.getElementById('games-view'),
+            'settings': document.getElementById('settings-view'),
+            'game-iframe': document.getElementById('game-iframe-view') // New view for fullscreen game
+        };
+        const navBar = document.getElementById('nav-bar');
+        const appContent = document.getElementById('app-content');
+        
+        const gameListContainer = document.getElementById('game-list');
+        const gameIframe = document.getElementById('game-iframe');
+        
+        const navItems = {
+            'home': document.getElementById('nav-home'),
+            'popular': document.getElementById('nav-popular'),
+            'games': document.getElementById('nav-games'),
+            'settings': document.getElementById('nav-settings')
+        };
+        const statusDisplay = document.getElementById('firestore-status');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const dataStatusLabel = document.getElementById('data-status-label');
+        const messageBox = document.getElementById('messageBox');
+        const messageTitle = document.getElementById('messageTitle');
+        const messageText = document.getElementById('messageText');
+        
+        const DEFAULT_TITLE = "Comfy School Gaming Portal";
+        const DEFAULT_FAVICON = "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>";
+
+        let currentView = 'home';
+        let originalTitle = DEFAULT_TITLE;
+        let originalFavicon = DEFAULT_FAVICON;
+
+        /**
+         * Shows a custom modal message instead of using alert().
+         * @param {string} title - The title of the message.
+         * @param {string} text - The body content of the message.
+         */
+        function showMessage(title, text) {
+             messageTitle.textContent = title;
+             messageText.innerHTML = text;
+             messageBox.style.display = 'block';
+        }
+
+        // Event listener to close the custom modal
+        document.getElementById('closeMessage').addEventListener('click', () => {
+             messageBox.style.display = 'none';
+        });
+
+
+        // --- NAVIGATION LOGIC ---
+
+        /**
+         * Switches the active view (Home, Games, Settings) in the portal.
+         * @param {string} viewName - The name of the view to switch to.
+         */
+        function showView(viewName) {
+            currentView = viewName;
+            
+            // Hide all standard views
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+            
+            // Deactivate all nav items
+            Object.values(navItems).forEach(n => n.classList.remove('active'));
+            
+            // Show main container elements (hidden during fullscreen game)
+            navBar.classList.remove('hidden');
+            appContent.classList.remove('hidden');
+
+            // Show the target view and activate its nav item
+            views[viewName].classList.remove('hidden');
+            navItems[viewName]?.classList.add('active');
+        }
+        
+        // EXPOSE TO GLOBAL SCOPE FOR INLINE HTML ONCLICK
+        window.showView = showView;
+
+        // --- TAB CLOAKING LOGIC ---
+        const cloaks = {
+            'default': { title: DEFAULT_TITLE, favicon: DEFAULT_FAVICON },
+            'classroom': { 
+                title: "Classes", 
+                favicon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiBmaWxsPSIjNDJjYWMwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTE4IDkuNUgxNXYtMkg2djJoLTNWNi41YTAgMCAwIDEgLjUtLjVoMjBhMiAyIDAgMCAxIDIgMnYxMGEyIDIgMCAwIDEtMiAydi0xLjVoLTJWMTRoMVY4LjVoLTF6TTkgNlYzYTIgMiAwIDAgMSAyIDJoMnYxSDl6Ii8+PC9zdmc+" 
+            },
+            'canva': { 
+                title: "Canva: Visual suite for everyone", 
+                favicon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDEwMDAiPjxwYXRoIGZpbGw9IiM2Mjc3ZmYiIGQ9Ik00OTggMGMwLTI3NiA0NDgtNTAwIDUwMC01MDBWLTUwMGExMDAgMTAwIDAgMCAxLTIwMCAxMDBaIi8+PHBhdGggZmlsbD0iIzQwZGVlOCIgZD0iTTUwMCA1MDAgNjAwIDYwMCA1MDAgNzAwIDQwMCA2MDAgNTAwIDUwMFoiLz48L3N2Zz4=" 
+            },
+            'khan': { 
+                title: "Khan Academy", 
+                favicon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzFhMjY0YiIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik01MCAxNWEzNSAzNSAwIDEgMCAwIDcwIDM1IDM1IDAgMCAwIDAtNzB6bTAgNjVjLTE5LjMgMC0zNS0xNS43LTM1LTM1czE1LjctMzUgMzUtMzUgMzUgMTUuNyAzNSAzNS0xNS43IDM1LTM1IDM1eiIvPjxwYXRoIGZpbGw9IiMyYjdlYjkiIGQ9Ik01MCA1MG0tMTUgMGE4IDggMCAxIDAtMTYgMCA4IDgMCAwIDAgMTYgMFoiLz48L3N2Zz4=" 
+            },
+            'iready': { 
+                title: "i-Ready", 
+                favicon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iI2Y2NzA1MSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik02MCA1MGExMCAxMCAwIDEgMCAwLTIwIDExLjUgMTEuNSAwIDAgMCA3LjU0IDRhMTAgMTAgMCAwIDEtMTcgMTMgMTQgMTQgMCAwIDAgLTYuNTQtMS41QzQ5IDQwIDQ1IDI1IDY1IDI1IDc1IDI1IDc1IDQ1IDY1IDQ1YTE1IDE1IDAgMCAxLTE1IDE1eiIvPjwvc3ZnPg==" 
+            }
+        };
+
+        function applyCloak(cloakName) {
+            const cloak = cloaks[cloakName];
+            if (!cloak) return;
+            
+            document.title = cloak.title;
+            const favicon = document.getElementById('favicon');
+            favicon.setAttribute('href', cloak.favicon);
+
+            // Save the cloak to local storage so it persists across reloads
+            localStorage.setItem('activeCloak', cloakName);
+        }
+        
+        // EXPOSE TO GLOBAL SCOPE FOR INLINE HTML ONCLICK
+        window.applyCloak = applyCloak;
+        
+        function loadCloak() {
+            const savedCloak = localStorage.getItem('activeCloak') || 'default';
+            applyCloak(savedCloak);
+            // Save current state as original state
+            originalTitle = document.title;
+            originalFavicon = document.getElementById('favicon').getAttribute('href');
+        }
+
+        // --- GAME LAUNCH/EXIT LOGIC ---
+        
+        /**
+         * Renders the game tiles into the Games view.
+         */
+        function renderGameTiles() {
+            gameListContainer.innerHTML = GAMES.map(game => `
+                <div class="game-tile" onclick="launchGame('${game.url}', '${game.name}')">
+                    <img src="${game.img}" alt="${game.name} thumbnail" onerror="this.onerror=null;this.src='https://placehold.co/200x120/374151/fff?text=Game+Image'">
+                    <p class="truncate">${game.name}</p>
+                </div>
+            `).join('');
+        }
+
+        /**
+         * Launches the specified game in a full-page iframe.
+         * @param {string} url - The URL of the game to load.
+         * @param {string} name - The name of the game for the temporary title.
+         */
+        function launchGame(url, name) {
+            // 1. Hide the main portal UI
+            navBar.classList.add('hidden');
+            appContent.classList.add('hidden');
+            
+            // 2. Set the game view to fullscreen
+            views['game-iframe'].classList.remove('hidden');
+            
+            // 3. Load the game URL into the iframe
+            gameIframe.src = url;
+            
+            // 4. Temporarily set the page title to the game name
+            document.title = name;
+        }
+        // EXPOSE TO GLOBAL SCOPE FOR INLINE HTML ONCLICK
+        window.launchGame = launchGame;
+
+
+        /**
+         * Exits the fullscreen game and returns to the Games list.
+         */
+        function exitGame() {
+            // 1. Clear the iframe source to stop the game/save resources
+            gameIframe.src = '';
+            
+            // 2. Hide the game view
+            views['game-iframe'].classList.add('hidden');
+            
+            // 3. Restore the main portal UI
+            navBar.classList.remove('hidden');
+            appContent.classList.remove('hidden');
+            
+            // 4. Restore the saved cloak settings
+            document.title = originalTitle;
+            document.getElementById('favicon').setAttribute('href', originalFavicon);
+
+            // 5. Switch back to the games view
+            showView('games');
+        }
+        // EXPOSE TO GLOBAL SCOPE FOR INLINE HTML ONCLICK
+        window.exitGame = exitGame;
+
+
+        // --- FIREBASE / DATA PERSISTENCE LOGIC (Unchanged from previous version) ---
+        
+        /**
+         * Placeholder function to save data for a future game.
+         * @param {string} gameId - e.g., 'tetris', 'pong'.
+         * @param {object} data - The game state object (e.g., { score: 10, level: 3 }).
+         */
+        async function saveGameData(gameId, data) {
+            if (!isAuthReady || !userId) {
+                console.error("Firestore not ready or user not logged in.");
+                return;
+            }
+            try {
+                const path = `/artifacts/${appId}/users/${userId}/game_saves/${gameId}`;
+                await setDoc(doc(db, path), {
+                    ...data,
+                    updatedAt: new Date().toISOString()
+                });
+                console.log(`Game data saved successfully for ${gameId}.`);
+                dataStatusLabel.textContent = `Data saved automatically for ${gameId}.`;
+            } catch (error) {
+                console.error("Error saving data: ", error);
+            }
+        }
+
+        /**
+         * Placeholder function to load data for a future game.
+         * @param {string} gameId - e.g., 'tetris', 'pong'.
+         * @returns {object|null} The loaded game state or null if none exists.
+         */
+        async function loadGameData(gameId) {
+            if (!isAuthReady || !userId) {
+                console.error("Firestore not ready or user not logged in.");
+                return null;
+            }
+            try {
+                const path = `/artifacts/${appId}/users/${userId}/game_saves/${gameId}`;
+                const docSnap = await getDoc(doc(db, path));
+
+                if (docSnap.exists()) {
+                    console.log(`Loaded game data for ${gameId}.`);
+                    dataStatusLabel.textContent = `Loaded saved data for ${gameId}.`;
+                    return docSnap.data();
+                } else {
+                    console.log(`No saved data found for ${gameId}.`);
+                    dataStatusLabel.textContent = `No saved data found for ${gameId}.`;
+                    return null;
+                }
+            } catch (error) {
+                console.error("Error loading data: ", error);
+                return null;
+            }
+        }
+        
+        // --- INITIALIZATION ---
+
+        async function initializeFirebase() {
+            if (!firebaseConfig) {
+                 statusDisplay.textContent = 'ERROR: Firebase config missing.';
+                 dataStatusLabel.textContent = 'Data saving is unavailable.';
+                 showMessage('Error', 'Secure data saving is unavailable. Please check the environment configuration.');
+                 return;
+            }
+            
+            // Set logging level to debug
+            setLogLevel('debug');
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                // 1. Authenticate the user
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                // 2. Wait for auth state to be ready
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        isAuthReady = true;
+                        statusDisplay.textContent = 'Connected and Secured!';
+                        dataStatusLabel.textContent = 'Ready to save game data automatically.';
+                        userIdDisplay.textContent = userId;
+                        
+                    } else {
+                        userId = crypto.randomUUID(); // Fallback to random ID if not signed in
+                        isAuthReady = true;
+                        statusDisplay.textContent = 'Signed in anonymously. Data is private.';
+                        userIdDisplay.textContent = userId;
+                    }
+                });
+
+            } catch (error) {
+                console.error("Firebase Initialization Error:", error);
+                statusDisplay.textContent = 'Connection Failed.';
+                dataStatusLabel.textContent = 'Data saving is unavailable.';
+                showMessage('Connection Error', `Failed to connect to the secure data system: ${error.message}`);
+            }
+        }
+
+        window.onload = function() {
+            showView('home');
+            loadCloak();
+            renderGameTiles(); // Render the new game tiles!
+            initializeFirebase();
+        };
+
+    </script>
+</body>
+</html>
+
